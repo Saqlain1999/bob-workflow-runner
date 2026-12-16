@@ -6,18 +6,23 @@ The current design preview is published. Later milestones describe proposed work
 
 The architecture, transitions, example contract, source notes, and evaluation criteria are published. Resolve disagreements about scope and evidence before introducing executable behavior. No runtime evaluation has been performed.
 
-## 1. Build-versus-adopt decision
+## 1. Build-versus-adopt decision — complete for the current scope
 
 Complete this review before accepting executable implementation work. Start with the user's concrete missing behavior, then compare the simplest existing approaches:
 
-| Candidate | What to assess | Primary sources reviewed through 13 October 2026 |
+| Candidate | What to assess | Primary sources reviewed through 16 December 2026 |
 | --- | --- | --- |
 | Native Bob | Whether task history/resume, ACP task sharing, client-selected initial mode, editor/runtime ownership, workspace trust, context management, subagents, and available workflows already address the need; distinguish conversation continuation from file restoration, fresh-session handoff, shared work records, and current verification. | [Shell commands](https://bob.ibm.com/docs/shell/features/slash-commands), [Shell 2.0.6 changelog](https://bob.ibm.com/docs/shell/changelog#206), [Shell 2.0.5 changelog](https://bob.ibm.com/docs/shell/changelog#205), [ACP guide](https://bob.ibm.com/docs/shell/features/acp), [IDE context](https://bob.ibm.com/docs/ide/core-concepts/context-window-management), [v2 workflows](https://bob.ibm.com/blog/bob-v2-release-announcement/) |
-| Bob Control | Existing task state, worker, dependencies, checkpoints, attempts, and verification behavior; identify any required behavior missing from the applicable version/configuration. | [README](https://github.com/PounceAI/bob-control/blob/315cbf54076842f06462ea8846aae837594c67cd/README.md), [checkpoint implementation](https://github.com/PounceAI/bob-control/blob/315cbf54076842f06462ea8846aae837594c67cd/src/checkpoint.ts), [judge implementation](https://github.com/PounceAI/bob-control/blob/315cbf54076842f06462ea8846aae837594c67cd/src/judge.ts) |
-| Bob+ Headless Bob | Existing service interfaces, persistent runs, cancellation, queues, and limits when the use case requires remote or application-driven task execution. | [Runtime README](https://github.com/ibm-self-serve-assets/building-blocks/blob/5c610971dc72f9e9035821b3cb2c3edea868f8b4/ai/engineering/headless-bob/assets/headlessbob/README.md) |
-| IBM workshop agent example | Whether its existing Plan–Act–Evaluate example is enough for an educational or small workflow use case. Review current client semantics before reusing its examples. | [Skill source](https://github.com/IBM/intro-bob-workshop/blob/352cdb45d8ad2a53b27aaa31a9248edf3bc8f2fe/.bob/skills/agent-with-bob-shell/SKILL.md) |
+| Bob Control | Existing task state, worker, dependencies, checkpoints, attempts, and verification behavior; identify any required behavior missing from the applicable version/configuration. | [README](https://github.com/PounceAI/bob-control/blob/1b82709ae6d1d3d5e58a0c8ba257623ddc6be9c1/README.md), [checkpoint implementation](https://github.com/PounceAI/bob-control/blob/1b82709ae6d1d3d5e58a0c8ba257623ddc6be9c1/src/checkpoint.ts), [judge implementation](https://github.com/PounceAI/bob-control/blob/1b82709ae6d1d3d5e58a0c8ba257623ddc6be9c1/src/judge.ts) |
+| Bob+ Headless Bob | Existing service interfaces, persistent runs, cancellation, queues, and limits when the use case requires remote or application-driven task execution. | [Runtime README](https://github.com/ibm-self-serve-assets/building-blocks/blob/8170b6b420d82fed5b541f4ba4348290850d7414/ai/engineering/headless-bob/assets/headlessbob/README.md), [maintainer verification](https://github.com/ibm-self-serve-assets/building-blocks/blob/8170b6b420d82fed5b541f4ba4348290850d7414/ai/engineering/headless-bob/assets/headlessbob/VERIFICATION.md) |
+| IBM workshop agent example | Whether its existing Plan–Act–Evaluate example is enough for an educational or small workflow use case. Review current client semantics before reusing its examples. | [Skill source](https://github.com/IBM/intro-bob-workshop/blob/3aa30d7a94dad3830c1ccb768113cdb6d10c27aa/.bob/skills/agent-with-bob-shell/SKILL.md) |
 
-The source review above is complete; runtime comparison and the adoption decision are **not complete**. At minimum, the decision must cover native Bob and Bob Control. Include other candidates when their interfaces match the need. Keep the comparison proportionate to the proposed change.
+The source review and present-scope decision are complete in the
+[build-versus-adopt record](docs/build-vs-adopt-decision.md): **defer a separate
+runner implementation**. Use native Bob for the first interactive Parcel Resume
+journey. Bob Control and Headless Bob remain unexecuted adoption candidates for
+a future demonstrated shared-board or service requirement. The decision is not
+runtime evidence and does not qualify any candidate.
 
 For a cross-editor handoff scenario, evaluate native ACP task sharing before proposing another persistence layer. Qualify the editor, initial mode, workspace trust, launch environment, and ownership of each MCP server; the ACP guide warns that editor and Bob MCP configuration can overlap and that Bob runs commands in its own child-process environment. The documentation establishes that continuity and client-selected starting mode are available; it does not show whether an old check still applies after source or requirements change, provide a controller-owned contract, or replace an independently inspected shared task board.
 
@@ -25,11 +30,17 @@ Record the required scenario, candidate revision/client version, configuration, 
 
 Useful discriminating scenarios include a relevant input changing after a passing check without a new commit, an unavailable verifier, an interrupted task with an unrelated user edit, and cancellation that leaves a descendant process running. Choose the scenarios that the proposed use case actually requires. Check a tool's configured semantics: a successful invocation, a favorable model verdict, and independently current verification are different evidence. Do not infer missing capability from a product label or infer enforcement from a prompt.
 
-Exit condition: a reviewed record chooses **adopt**, **contribute upstream**, **build a narrow adapter**, or **implement a separate bounded component**. A separate component must identify the remaining gap, explain why a smaller change is insufficient, and define an observable acceptance case. If no material gap remains, retain this repository as a design reference and evaluation resource instead of building a duplicate runner. No comparison-performance claim follows from this decision alone.
+Exit condition: a reviewed record chooses **adopt**, **contribute upstream**, **build a narrow adapter**, or **implement a separate bounded component**. The current record chooses native Bob for the first interactive trial and **defer** for a separate implementation. A separate component must identify the remaining gap, explain why a smaller change is insufficient, and define an observable acceptance case. If no material gap remains, retain this repository as a design reference and evaluation resource instead of building a duplicate runner. No comparison-performance claim follows from this decision alone.
 
-## 2. Offline contract and state core
+## 2. Offline contract and state core — blocked by the reconsideration gate
 
-Implement strict input validation, canonical contract digests, a single-writer state store, transition guards, and atomic recovery records. Reject placeholders and unsupported schema versions. Test illegal transitions, modified state records, interruption, and stale evidence without Bob or a network connection.
+Do not implement this milestone until the
+[reconsideration gate](docs/build-vs-adopt-decision.md#observable-reconsideration-gate)
+records a specific unmet behavior. If that gate is met, implement strict input
+validation, canonical contract digests, a single-writer state store, transition
+guards, and atomic recovery records. Reject placeholders and unsupported schema
+versions. Test illegal transitions, modified state records, interruption, and
+stale evidence without Bob or a network connection.
 
 Exit condition: local tests demonstrate that a task cannot become `review_ready` through a model-authored status field or stale verification record.
 
